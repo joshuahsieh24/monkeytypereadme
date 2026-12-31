@@ -26,13 +26,23 @@ function parseModes(modesStr) {
   }).filter(Boolean);
 }
 
-async function fetchStats(modesStr) {
+// Personal bests for the username on the card come from Monkeytype's public
+// profile, so the card always shows that account's numbers. An Ape Key answers
+// for whichever account generated it, and a key from another account reads as
+// "no personal bests" rather than as an error. The key is used only when no
+// username is given.
+async function fetchPersonalBests(username, wanted) {
+  if (username) {
+    const res = await get(`https://api.monkeytype.com/users/${encodeURIComponent(username)}/profile`, {});
+    if (!res.data) throw new Error(res.message || `Failed to fetch the profile of ${username}`);
+    const bests = res.data.personalBests || {};
+    return { timeData: bests.time || {}, wordsData: bests.words || {} };
+  }
+
   const key = process.env.MONKEYTYPE_APE_KEY;
-  if (!key) throw new Error('MONKEYTYPE_APE_KEY is not set');
+  if (!key) throw new Error('Set MONKEYTYPE_USERNAME or MONKEYTYPE_APE_KEY');
 
   const headers = { Authorization: `ApeKey ${key}` };
-  const wanted = parseModes(modesStr);
-
   const needsTime = wanted.some((m) => m.mode === 'time');
   const needsWords = wanted.some((m) => m.mode === 'words');
 
@@ -44,8 +54,13 @@ async function fetchStats(modesStr) {
   if (needsTime  && !timeRes.data)  throw new Error(timeRes.message  || 'Failed to fetch time personal bests');
   if (needsWords && !wordsRes.data) throw new Error(wordsRes.message || 'Failed to fetch words personal bests');
 
-  const timeData  = timeRes.data  || {};
-  const wordsData = wordsRes.data || {};
+  return { timeData: timeRes.data || {}, wordsData: wordsRes.data || {} };
+}
+
+async function fetchStats(modesStr) {
+  const username = process.env.MONKEYTYPE_USERNAME || '';
+  const wanted = parseModes(modesStr);
+  const { timeData, wordsData } = await fetchPersonalBests(username, wanted);
 
   function getBest(data, mode2) {
     const entries = data[mode2];
@@ -62,8 +77,6 @@ async function fetchStats(modesStr) {
 
   const completed = modes.filter((m) => m.wpm !== null);
   const bestWpm = completed.length > 0 ? Math.max(...completed.map((m) => m.wpm)) : 0;
-  const username = process.env.MONKEYTYPE_USERNAME || '';
-
   return { username, bestWpm, modes };
 }
 

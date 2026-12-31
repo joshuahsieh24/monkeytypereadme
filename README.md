@@ -16,6 +16,8 @@ Auto-updating MonkeyType stats card for your GitHub profile and portfolio. Fetch
 
 ## GitHub Profile Setup
 
+> The card reads the personal bests of the `username` you give it from that account's public MonkeyType profile. The Ape Key is only used when no username is set.
+
 ### 1. Get a MonkeyType Ape Key
 
 1. Go to [monkeytype.com](https://monkeytype.com) and log in
